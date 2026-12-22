@@ -1,0 +1,17 @@
+{
+  "name": "ship-task",
+  "displayName": "Ship Task",
+  "version": "0.1.0",
+  "author": {
+    "name": "Doğuş Bıçak",
+    "url": "https://github.com/dgsbicak"
+  },
+  "homepage": "https://github.com/dgsbicak/ship-task",
+  "repository": "https://github.com/dgsbicak/ship-task",
+  "description": "End-to-end engineering delivery workflow for any repository: gather context, review plans before grilling, break into a ticket DAG, build in isolated git worktrees, review through 9 lenses, deliver Draft PR/MRs, and compound repo lessons.",
+  "suggestedPrompts": [
+    "Use ship-task to build this feature from description to Draft PR",
+    "Use ship-task to extend my open PR with an additional endpoint and tests",
+    "Show my current ship-task roles, lenses, and local configuration"
+  ]
+}

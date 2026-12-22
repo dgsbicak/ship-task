@@ -1,0 +1,29 @@
+{
+  "name": "ship-task-marketplace",
+  "owner": {
+    "name": "Doğuş Bıçak"
+  },
+  "metadata": {
+    "description": "Cross-platform end-to-end task delivery workflow (plan review before grilling, worktree DAG builds, 9-lens code review, compounding repo lessons).",
+    "version": "0.1.0"
+  },
+  "plugins": [
+    {
+      "name": "ship-task",
+      "version": "0.1.0",
+      "source": "./",
+      "description": "End-to-end task delivery skill and agent adapters for any repository.",
+      "author": {
+        "name": "Doğuş Bıçak"
+      },
+      "category": "engineering",
+      "keywords": [
+        "workflow",
+        "planning",
+        "code-review",
+        "git-worktree",
+        "pull-request"
+      ]
+    }
+  ]
+}

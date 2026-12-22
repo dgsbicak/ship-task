@@ -1,0 +1,25 @@
+{
+  "name": "ship-task",
+  "displayName": "Ship Task",
+  "version": "0.1.0",
+  "description": "Takes one development task in any repository from description to reviewed code in a new Draft PR/MR, or added cleanly to an open PR/MR: gather context, review plans before grilling, build a ticket DAG in isolated git worktrees, verify, review through 9 lenses, fix, deliver, and compound lessons.",
+  "author": {
+    "name": "Doğuş Bıçak",
+    "url": "https://github.com/dgsbicak"
+  },
+  "homepage": "https://github.com/dgsbicak/ship-task",
+  "repository": "https://github.com/dgsbicak/ship-task",
+  "license": "MIT",
+  "keywords": [
+    "workflow",
+    "planning",
+    "code-review",
+    "git-worktree",
+    "pull-request"
+  ],
+  "agents": [
+    "./adapters/claude-code/agents/plan-reviewer.md",
+    "./adapters/claude-code/agents/implementer.md",
+    "./adapters/claude-code/agents/code-reviewer.md"
+  ]
+}

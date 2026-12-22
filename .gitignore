@@ -1,0 +1,13 @@
+# OS metadata
+.DS_Store
+*.ds_store
+Thumbs.db
+
+# Local editor / temp files
+.idea/
+.vscode/
+*.swp
+*.tmp
+__pycache__/
+*.pyc
+.ship-task-worktrees/
