@@ -76,7 +76,7 @@ Add `--copy` to copy files instead of symlinking, `--scope project` to install i
 ### Claude Code Plugin Marketplace
 ```text
 /plugin marketplace add dgsbicak/ship-task
-/plugin install ship-task
+/plugin install ship-task@ship-task-marketplace
 ```
 
 ## Usage
