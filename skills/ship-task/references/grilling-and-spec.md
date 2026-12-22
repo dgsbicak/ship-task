@@ -85,8 +85,10 @@ Break the spec into small, vertical, independently testable tickets (a single ti
 
 ## Context & Reuse
 - **Spec sections:** <relevant headings in spec.md>
-- **Decisions:** <ADR files this ticket depends on>
-- **Existing code to build on:** <`path/file.ext:line` symbols/patterns to reuse>
+- **Decisions:** <exact ADR filenames this ticket depends on, or "none">
+- **Target files to edit/create:** <exact paths discovered in Step 4>
+- **Existing code to build on:** <`path/file.ext:line` symbols/patterns to reuse so the implementer does not re-search from scratch>
+- **Test files:** <exact existing test file(s) to update or mirror>
 
 ## Scope
 - <concrete change 1>
@@ -126,9 +128,10 @@ Present this concise summary to the user and wait for explicit approval:
    - *Granularity:* Are any tickets too large or too fine-grained?
    - *Dependencies:* Are the `Blocked by` edges and ordered-file sequences right?
    - *Merge or split:* Should any tickets be combined, split, or re-scoped?
-3. **Facts corrected by design review** (1 line each).
-4. **Open questions** remaining for the PR/MR (or `None`).
-5. **Repo lessons applied** (1 line each, so the user can strike any that no longer hold).
-6. **Auto-discovered repo profile** (only if no saved profile existed): base branch, branch name, environment, test/verify commands, PR/MR delivery method.
-7. **Shared test resource warning** (1 line if tests use a lock on shared DBs/ports).
-8. **Delivery action:** state whether Step 7 will open a **Draft PR/MR** (default) or ready PR/MR, or—in extend mode—the exact target branch for fast-forward push and the description section to append.
+3. **Build dispatch plan:** state whether Step 5 will run **1 implementer sequentially in the integration worktree** (default for modest/cohesive scopes) or **parallel implementers in per-ticket worktrees** (only for large/independent modules or isolated `hard` tickets), with a 1-line reason.
+4. **Facts corrected by design review** (1 line each).
+5. **Open questions** remaining for the PR/MR (or `None`).
+6. **Repo lessons applied** (1 line each, so the user can strike any that no longer hold).
+7. **Auto-discovered repo profile** (only if no saved profile existed): base branch, branch name, environment, test/verify commands, PR/MR delivery method.
+8. **Shared test resource warning** (1 line if tests use a lock on shared DBs/ports).
+9. **Delivery action:** state whether Step 7 will open a **Draft PR/MR** (default) or ready PR/MR, or—in extend mode—the exact target branch for fast-forward push and the description section to append.

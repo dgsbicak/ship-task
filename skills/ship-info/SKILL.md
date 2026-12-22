@@ -29,17 +29,18 @@ ship-task run
 │  ├─ reuse                                always
 │  └─ <other plan lenses>                  if <trigger>
 ├─ Step 5 · build                          implementer       [standard] ([reasoning] if hard)
-│  └─ one per frontier ticket (+ one per merge conflict)
+│  └─ default: x1 sequentially in integration worktree across ordered tickets (saves cold-start tokens)
+│  └─ large/independent scope: x2–3 parallel in per-ticket worktrees (+1 per merge conflict)
 └─ Step 6 · code stage
    ├─ core code-reviewer x1                [standard], always
    │  ├─ design
    │  ├─ spec
    │  └─ standards
-   ├─ risk code-reviewer x1                [standard], if any trigger matches
+   ├─ risk code-reviewer x0–1              [standard], if any trigger matches
    │  └─ <data / security / resilience>    if <trigger> (split per lens on >1,500-line diff)
-   └─ implementer x1                       [standard], fixes confirmed findings
+   └─ fix pass x0–1                        [standard], reuses warm implementer if host supports it (else slim brief)
 
-1-ticket run agent count: min <N> · max <N> (by tier: reasoning <a-b>, standard <c-d>)
+Typical cohesive run subagents: min <N> · max <N> (by tier: reasoning <a-b>, standard <c-d>)
 Local home: <SHIP_TASK_HOME> (source: <env|config|default>)
 Repo profile: <PROFILE_PATH> · Lessons: <LESSONS_PATH>
 ```

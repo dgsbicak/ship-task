@@ -9,7 +9,7 @@ Works across **Claude Code, Google Antigravity, Cursor, OpenAI Codex, Gemini CLI
 - **Review before grilling:** A read-only `plan-reviewer` verifies your draft plan against the actual codebase *before* asking you anything. Factual mismatches are fixed silently; only genuine **Decisions** (with options, evidence, and blast radius) reach you.
 - **9 trigger-gated lenses:** Always-on core lenses (`requirements`, `reuse`, `design`, `spec`, `standards`) plus trigger-gated `architecture`, `data`, `security`, and `resilience` lenses—each requiring concrete failure scenarios and an explicit `Covered` checklist so nothing gets skimmed.
 - **Zero repo pollution & untouched checkout:** All work runs in git worktrees under `.ship-task-worktrees/` (excluded locally via `.git/info/exclude`). Specs, tickets, ADRs, review reports, and repo lessons live outside your repos in `~/.ship-task/`.
-- **Parallel ticket DAG with safety guards:** Independent tickets build concurrently in isolated worktrees branched from integration `HEAD`, with automatic serialization for ordered files (like DB migrations) and exclusive cross-platform locking (`run_locked.py`) for shared test databases.
+- **Token-efficient smart dispatch:** Tickets stay cleanly separated with per-ticket commits and pre-populated `file:line` anchors, while Step 5 runs **one warm `implementer` sequentially** in the integration worktree by default—fanning out to parallel per-ticket worktrees (with ordered-file serialization and `run_locked.py` test locking) only when scope size or independent modules warrant it.
 - **Draft PR/MR by default & safe Extend Mode:** Opens a Draft PR/MR by default so teammates aren't pinged before you review, or appends fast-forward commits to your own open PR/MR after verifying ownership, open state, zero unpushed local commits, and unchanged remote `<START>` SHA—never force-pushing or rewriting history.
 - **Compounding repo lessons:** Every run (including blocked runs) distills durable repo-specific pitfalls into a two-depth `INDEX.md` + `<group>.md` memory so later tasks never pay the same tax twice.
 - **100% standalone & OS-portable:** Zero external plugin or MCP dependencies. Bundled Python 3 stdlib scripts (`detect_env.py`, `run_locked.py`) run natively on macOS, Linux, and Windows PowerShell. Optional IDE/LSP semantic navigation is used automatically when present and degrades cleanly to text search.
@@ -31,11 +31,11 @@ flowchart LR
     end
 
     subgraph P2["Part 2 · Build, Review, Deliver (Autonomous)"]
-        W["5. Frontier tickets in parallel<br/>implementer [standard / reasoning if hard]<br/>in isolated worktrees + merge"]
+        W["5. Smart ticket dispatch<br/>1 warm implementer by default<br/>(or parallel worktrees for large scopes)"]
         V["6a. Verify build, lint & tests<br/>(run_locked.py for shared DBs)"]
         CR1["6b. core code-reviewer ×1<br/>design · spec · standards"]
-        CR2["6b. risk code-reviewer ×1<br/>data · security · resilience<br/>(split per lens if >1,500 lines)"]
-        T["6c. Triage findings →<br/>implementer ×1 fix pass + re-verify"]
+        CR2["6b. risk code-reviewer ×0–1<br/>data · security · resilience<br/>(split per lens if >1,500 lines)"]
+        T["6c. Triage findings →<br/>warm reuse / slim fix pass + re-verify"]
         DEL["7. Deliver Draft PR/MR<br/>(gh / glab / tea / git fallback)"]
         LES["8–9. Distill lessons<br/>& final report"]
         W --> V

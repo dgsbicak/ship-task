@@ -28,7 +28,7 @@ This skill ships three canonical, tool-agnostic role playbooks under `references
 | Role | Playbook | Capability tier | Responsibility |
 |---|---|---|---|
 | `plan-reviewer` | `references/roles/plan-reviewer.md` | `reasoning` | Reviews draft plan against the codebase through applicable lenses before grilling (Step 4). Read-only + writes its report file. |
-| `implementer` | `references/roles/implementer.md` | `standard` (`reasoning` if ticket is `Difficulty: hard`) | Builds one ticket, fixes confirmed review findings, or resolves a merge conflict in a worktree (Steps 5–6). |
+| `implementer` | `references/roles/implementer.md` | `standard` (`reasoning` if `Difficulty: hard`) | Builds an ordered batch of tickets (or one ticket in a parallel worktree), fixes confirmed review findings, or resolves a merge conflict (Steps 5–6). |
 | `code-reviewer` | `references/roles/code-reviewer.md` | `standard` | Reviews the finished diff through assigned lenses with concrete failure scenarios (Step 6). Read-only + writes its report file. |
 
 - **Spawning subagents:** Use your host's subagent tool (or a pre-registered `ship-task:*` agent adapter if installed). Open every subagent brief with: `"Read <ABS_SKILL_DIR>/references/roles/<role>.md and follow it exactly."` plus the run-specific pointers listed in Steps 4–6. Map capability tiers using the model parameter exposed by your host's subagent tool: `reasoning` → the highest-capability/reasoning option in that tool's model list (plus highest effort if supported); `standard` → the balanced default (`inherit` or mid-tier coding model). If your host exposes no per-subagent model parameter, inherit the session model.
@@ -119,26 +119,42 @@ Read `references/grilling-and-spec.md` and `references/standards.md` before star
      - `**Ordered files:** none | <app/dir>` — if two tickets create sequential files (e.g. DB migrations) in the same place, add a blocking edge so they never run concurrently.
      - `**Difficulty:** standard | hard` — mark `hard` when touching locking/transaction boundaries, financial/money state, large-table migrations, or external contracts.
 7. **Self-check the breakdown:** confirm every grilling decision appears in `<SPEC>` or a ticket, every blocking edge is accurate, and no concurrent tickets share an `Ordered files` location. Fix any gaps before showing the user.
-8. **Present for approval and stop:** show (a) 3–5 line summary of problem and solution, (b) ticket table (title, blocked by, deliverable, ordered files, difficulty) with the 3 breakdown questions (granularity, dependencies, merge/split), (c) open questions, (d) facts the design review caught, (e) applied lessons (one line each so the user can strike outdated ones), (f) auto-discovered profile summary (if new), (g) one-line shared test-resource note if locked, and (h) delivery action (Draft vs Ready PR/MR, or exact extend-mode push + description-append). **Wait for explicit user approval**; iterate and update `<SCRATCH>/issues/` until approved.
+8. **Present for approval and stop:** show (a) 3–5 line summary of problem and solution, (b) ticket table (title, blocked by, deliverable, ordered files, difficulty) with the 3 breakdown questions (granularity, dependencies, merge/split), (c) **build dispatch plan** (single implementer sequentially in the integration worktree vs parallel worktrees, and why), (d) open questions, (e) facts the design review caught, (f) applied lessons (one line each so the user can strike outdated ones), (g) auto-discovered profile summary (if new), (h) one-line shared test-resource note if locked, and (i) delivery action (Draft vs Ready PR/MR, or exact extend-mode push + description-append). **Wait for explicit user approval**; iterate and update `<SCRATCH>/issues/` until approved.
 
-## Step 5: Build the ticket graph
+## Step 5: Build the tickets
 
-Treat `<SCRATCH>/issues/` as a DAG. The **frontier** is every ticket with `Status:` not `done` whose blockers are all `done`. Run git commands from the integration worktree; never open a PR/MR early.
+Keep tickets cleanly separated as a DAG (`<SCRATCH>/issues/`), but **avoid spawning redundant cold-start subagents**. Choose the dispatch strategy based on total scope size and independence (as confirmed in Step 4.8):
+
+### Option A: Single-implementer sequential batch (default for small/medium or cohesive tasks)
+Use **one** `implementer` subagent working directly inside the **integration worktree** whenever the tickets share modules/context or total estimated changes are modest (under ~400–500 lines). This avoids repeated cold-start reads, nested worktrees, and merge overhead while keeping separate, atomic per-ticket commits.
+
+- Pass the ordered list of ticket files (respecting `Blocked by` order) in `Job:` along with only the code-stage/triggered risk lenses to apply (`Standards lenses:`).
+- Use `standard` tier—or `reasoning` tier if any ticket in the batch is `Difficulty: hard` (alternatively, isolate only the `hard` ticket on its own `reasoning`-tier implementer if the rest are trivial).
+- After the implementer reports done, verify every ticket's acceptance criteria, run any ordered-file clash checks, and set each completed ticket's `Status:` to `done`.
+
+### Option B: Parallel worktree fan-out (only when scope genuinely justifies it)
+Use separate worktrees and parallel `implementer` subagents (capped at **2–3 concurrent** frontier tickets) only when tickets are large/heavy, span genuinely independent modules with minimal shared context, or benefit from isolating `Difficulty: hard` tickets on `reasoning` tier.
+
+The **frontier** is every ticket with `Status:` not `done` whose blockers are all `done`. Run git commands from the integration worktree; never open a PR/MR early.
 
 1. **Start the frontier.** For each frontier ticket `NN`, create its worktree directly from the integration branch's current `HEAD` (do **not** use a host's built-in worktree flag if it branches from the default branch instead of integration `HEAD`; sanitize `/` → `-` in `<ID>`):
    ```bash
    git worktree add .ship-task-worktrees/<safe-ID>-NN -b <safe-ID>-NN <integration-branch>
    ```
-   Prepare the worktree (Step 3.5). Spawn one `implementer` subagent per frontier ticket in parallel (`reasoning` tier if `Difficulty: hard`, else `standard` tier):
-   > Read `<ABS_SKILL_DIR>/references/roles/implementer.md` and follow it exactly.
-   > Job: ticket `<SCRATCH>/issues/NN-slug.md`. Worktree: `<ticket-worktree>`. Spec: `<SPEC>`.
-   > Task: `<SCRATCH>/task.md`. Decisions: `<SCRATCH>/overview/decisions/`. Profile: `<SCRATCH>/repo.md`.
-   > Standards: `<STANDARDS>`. Lessons: `<LESSONS>` (omit if absent). IDE: `<IDE>` (omit if absent).
-   > Repo skills: `<named in spec>`. Interpreter and tools: `<absolute paths>`.
-   > Test command with lock: `<full locked test command>`.
+   Prepare the worktree (Step 3.5). Spawn one `implementer` per frontier ticket (`reasoning` tier if `Difficulty: hard`, else `standard` tier).
 2. **Check report and merge.** Read the implementer report before merging; `blocked` or non-empty `Not done` is unfinished. Merge completed branches with `git merge --no-ff <safe-ID>-NN`. On merge conflict, spawn one fresh `implementer` in the integration worktree with both tickets' files to resolve it; if it cannot resolve cleanly, run `git merge --abort` and stop (blocked).
 3. **Check ordered files and close.** If the ticket created ordered files, run the profile's clash check. On a clash, renumber the newly merged file to follow the latest head, update its dependency pointer (never create a merge migration), verify identical behavior/SQL, commit, and re-check. Only once clean, update the ticket's `Status:` to `done`.
 4. **Refill the frontier** until every ticket is `done`.
+
+### Implementer brief
+> Read `<ABS_SKILL_DIR>/references/roles/implementer.md` and follow it exactly.
+> Job: ticket(s) `<SCRATCH>/issues/NN-slug.md` (ordered list in Option A, single ticket in Option B).
+> Worktree: `<integration-or-ticket-worktree>`. Spec: `<SPEC>`.
+> Task (consult only if needed): `<SCRATCH>/task.md`. Decisions: `<named ADR paths only, or none>`.
+> Profile: `<SCRATCH>/repo.md`. Standards: `<STANDARDS>` (apply lenses: `design`, `spec`, `standards`, plus `<triggered risk lenses>`).
+> Lessons: `<LESSONS>` (omit if absent). IDE: `<IDE>` (omit if absent).
+> Repo skills: `<named in spec>`. Interpreter and tools: `<absolute paths>`.
+> Test command with lock: `<full locked test command>`.
 
 ## Step 6: Verify, review, fix
 
@@ -156,8 +172,11 @@ Treat `<SCRATCH>/issues/` as a DAG. The **frontier** is every ticket with `Statu
    > Lenses: `<lens, ...>`. Standards: `<STANDARDS>`. Diff: `<SCRATCH>/reviews/change.diff`.
    > Worktree: `<integration-worktree>`. Spec: `<SPEC>`. Task: `<SCRATCH>/task.md`. Profile: `<SCRATCH>/repo.md`.
    > Lessons: `<LESSONS>` (omit if absent). IDE: `<IDE>` (omit if absent). Report: `<SCRATCH>/reviews/code-<name>.md`.
-3. **Triage and fix:** read every `<SCRATCH>/reviews/code-*.md`, verify each finding against the actual code, and write confirmed findings to `<SCRATCH>/reviews/findings.md` (with reviewer, location, scenario, and smallest fix). Spawn **one** fresh `implementer` in the integration worktree with `Job: findings <SCRATCH>/reviews/findings.md`, then re-run Step 6.1 checks. Any confirmed finding intentionally left unfixed requires a one-line reason for the PR/MR description.
-4. **Clean up ticket worktrees:** remove per-ticket worktrees (`git worktree remove`) and delete their local branches (`git branch -d`).
+3. **Triage and fix:** read every `<SCRATCH>/reviews/code-*.md`, verify each finding against the actual code, and write confirmed findings to `<SCRATCH>/reviews/findings.md` (with reviewer, location, scenario, and smallest fix). If no findings are confirmed, skip the fix pass. Otherwise:
+   - If the host supports continuing/messaging the active `implementer` from Step 5 (Option A), send it `<SCRATCH>/reviews/findings.md` to reuse its warm context.
+   - Otherwise spawn **one** `implementer` in the integration worktree with a **slim brief** (`Job: findings <SCRATCH>/reviews/findings.md`, `Worktree`, `Profile`, `Interpreter and tools`, `Test command with lock`—no need to re-read `task.md`, full `spec.md`, or `standards.md`).
+   Then re-run Step 6.1 checks. Any confirmed finding intentionally left unfixed requires a one-line reason for the PR/MR description.
+4. **Clean up ticket worktrees (Option B only):** if Step 5 created per-ticket worktrees, remove them (`git worktree remove`) and delete their local branches (`git branch -d`).
 
 ## Step 7: Deliver
 
